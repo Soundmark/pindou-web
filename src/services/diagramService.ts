@@ -121,6 +121,17 @@ export function useCheckFavorited(id: string) {
   });
 }
 
+export function useMyDiagram(id: string) {
+  return useQuery({
+    queryKey: ["my-diagram", id],
+    queryFn: async () => {
+      const res = await diagramAction<ServerGetResult>({ action: "getMy", _id: id });
+      return { data: toMyDiagramItem(res.item) };
+    },
+    enabled: !!id,
+  });
+}
+
 export function useMyDiagrams() {
   const { status } = useAuth();
   return useQuery({
@@ -254,6 +265,7 @@ export function useSaveMyDiagram() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["my-diagrams"] });
+      void qc.invalidateQueries({ queryKey: ["my-diagram"] });
     },
   });
 }
@@ -267,6 +279,7 @@ export function useDeleteMyDiagram() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["my-diagrams"] });
+      void qc.invalidateQueries({ queryKey: ["my-diagram"] });
     },
   });
 }

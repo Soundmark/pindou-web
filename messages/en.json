@@ -173,7 +173,8 @@
       "upload": "Upload",
       "crop": "Crop",
       "configure": "Configure",
-      "editor": "Edit"
+      "editor": "Edit",
+      "ai": "AI"
     },
     "modeTitle": "How do you want to create?",
     "modeConvertTitle": "Upload & Convert",
@@ -204,7 +205,13 @@
       "imageRisky": "This pattern was flagged by content moderation.",
       "unauthorized": "Your session expired. Please sign in again.",
       "uploadFailed": "Upload failed. Check your connection and try again."
-    }
+    },
+    "modeAiTitle": "AI Generate",
+    "modeAiDesc": "Turn a photo into a pixel-art pattern with AI",
+    "saveDraft": "Save",
+    "updateDraft": "Save changes",
+    "savingDraft": "Saving…",
+    "draftUpdated": "My Patterns updated"
   },
   "editor": {
     "toolGroupAria": "Tools",
@@ -225,6 +232,8 @@
     "fit": "Fit",
     "fullscreen": "Fullscreen",
     "fullscreenExit": "Exit fullscreen",
+    "showLabels": "Show color codes",
+    "hideLabels": "Hide color codes",
     "help": "One finger paints · two fingers pan & zoom · wheel zooms",
     "paletteTitle": "Choose a color",
     "paletteGroupAria": "Color group {group}",
@@ -323,5 +332,74 @@
   "notFound": {
     "title": "Page not found",
     "backToGallery": "Back to gallery"
+  },
+  "ai": {
+    "title": "AI Pattern Generator",
+    "styleLabel": "Style",
+    "styleHuman": "Human (realistic)",
+    "styleHumanDesc": "Keeps expression and facial features",
+    "styleChibi": "Human (chibi)",
+    "styleChibiDesc": "Chibi style while staying recognizable",
+    "styleAnimal": "Animal",
+    "styleAnimalDesc": "Keeps silhouette, ears and markings",
+    "styleObject": "Object",
+    "styleObjectDesc": "Keeps outline, structure and orientation",
+    "styleLandscape": "Landscape",
+    "styleLandscapeDesc": "Keeps composition and color blocks",
+    "styleBase": "General",
+    "styleBaseDesc": "General low-res flat color grid",
+    "sizeLabel": "Size",
+    "sizeSmall": "Small",
+    "sizeSmallDesc": "Fewest cells",
+    "sizeMedium": "Medium",
+    "sizeMediumDesc": "Balanced",
+    "sizeLarge": "Large",
+    "sizeLargeDesc": "More detail",
+    "approxGrid": "~{count} cells",
+    "sizeHint": "Grid size is derived from the crop aspect ratio (longest edge approx. selected size).",
+    "promptLabel": "Description (optional)",
+    "promptPlaceholder": "e.g. a cute pink bear, minimal pixel art, pure white background",
+    "promptHint": "If filled, your description overrides the style preset.",
+    "generate": "Generate",
+    "generating": "Generating…",
+    "remaining": "{count, plural, other {#}} AI generations left",
+    "noQuota": "No AI generations left",
+    "signInHint": "Sign in to generate AI patterns.",
+    "stageUploading": "Uploading image…",
+    "stageGenerating": "Submitting AI task…",
+    "stagePolling": "AI is generating pixel art, usually takes 60–90s…",
+    "stageConverting": "Converting result into a bead grid…",
+    "errors": {
+      "noQuota": "No AI generations left. Please try again later.",
+      "notConfigured": "AI generation is not configured on the server.",
+      "busy": "Too many people are generating right now. Please retry later.",
+      "timeout": "AI generation timed out. Your quota was refunded — please retry.",
+      "failed": "AI generation failed. Please try again."
+    }
+  },
+  "saveDraft": {
+    "title": "Save to My Patterns",
+    "name": "Name",
+    "namePlaceholder": "Name your pattern",
+    "updateHint": "Saving this draft again will update the existing one.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "myPatternDetail": {
+    "back": "Back to My Patterns",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this draft? This cannot be undone.",
+    "deleteFailed": "Delete failed. Please try again.",
+    "edit": "Open in Editor",
+    "loading": "Loading draft…",
+    "loadFailed": "Failed to load draft. Please retry.",
+    "notFoundTitle": "Draft not found",
+    "notFoundDescription": "This draft may have been deleted or belongs to another account.",
+    "signInTitle": "Sign in to view drafts",
+    "signInDescription": "Drafts are visible only to their owner.",
+    "signInButton": "Sign in",
+    "title": "Draft",
+    "downloadPng": "Download PNG"
   }
 }

@@ -12,14 +12,19 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { BEAD_PALETTE } from "@/utils/beadColors";
-import { CANVAS_THEME, getLuminance } from "@/utils/canvasTheme";
+import {
+  CANVAS_THEME,
+  getLabelColor,
+  getLabelFontPx,
+  LABEL_RASTER_MIN_PX,
+} from "@/utils/canvasTheme";
 import { clamp, fitViewFor, getStagePoint, zoomAt, type View } from "@/utils/canvasView";
 import { cloneGrid, createEmptyGrid, EMPTY_CELL, floodFill } from "@/utils/pixelGrid";
 import { convertImageToGrid } from "@/utils/imageToGrid";
 import { EditorToolbar, type EditorTool } from "./EditorToolbar";
 import { ColorPalette } from "./ColorPalette";
 import { UnderlayControls } from "./UnderlayControls";
-import { CollapseIcon, ExpandIcon } from "./icons";
+import { CollapseIcon, ExpandIcon, EyeIcon, EyeOffIcon } from "./icons";
 
 interface PatternEditorProps {
   pixels: number[][];
@@ -43,8 +48,12 @@ const HISTORY_LIMIT = 50;
 const RECENT_LIMIT = 8;
 const GRID_LINE_MIN_PX = 4; // 跳过网格线的最小格子屏幕尺寸
 const GRID_LINE_BOLD_MIN_PX = 3; // 每5格粗线的最小格子屏幕尺寸（比细线略低，3px 仍可辨）
-const LABEL_MIN_PX = 20; // 显示色号标签的最小格子屏幕尺寸
 const DEFAULT_UNDERLAY_OPACITY = 0.35;
+
+const CIRCLE_BTN =
+  "flex h-11 w-11 shrink-0 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed";
+const CIRCLE_BTN_ACTIVE =
+  "flex h-11 w-11 shrink-0 clay-press items-center justify-center rounded-full border-[3px] border-primary-light bg-primary text-primary-ink shadow-button active:shadow-button-pressed";
 
 const isPaintTool = (tool: string) => tool === "brush" || tool === "eraser" || tool === "fill";
 
@@ -70,6 +79,7 @@ export function PatternEditor({
   const [view, setView] = useState<View>({ scale: 1, offsetX: 0, offsetY: 0 });
   const [hasUserZoomed, setHasUserZoomed] = useState(false);
   const [initKey, setInitKey] = useState<string | null>(null);
+  const [showLabels, setShowLabels] = useState(true);
 
   const [tool, setTool] = useState<EditorTool>("brush");
   const [brushColorId, setBrushColorId] = useState(() =>
@@ -167,6 +177,14 @@ export function PatternEditor({
     const y0 = Math.max(0, Math.floor((0 - gy) / cs));
     const y1 = Math.min(gridHeight - 1, Math.ceil((H - gy) / cs));
 
+    // 色号常显：只有格子小于光栅化下限（文字不可见）时才跳过
+    const drawLabels = showLabels && cs >= LABEL_RASTER_MIN_PX;
+    if (drawLabels) {
+      ctx.font = `${getLabelFontPx(cs)}px monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+    }
+
     const checker = Math.max(3, Math.floor(cs / 4));
     for (let y = y0; y <= y1; y++) {
       const row = working[y];
@@ -188,19 +206,17 @@ export function PatternEditor({
         if (isHighlighting) ctx.globalAlpha = id === highlightedColorId ? 1 : 0.25;
         ctx.fillStyle = color?.hex ?? "#ffffff";
         ctx.fillRect(px, py, cs, cs);
-        ctx.globalAlpha = 1;
         if (isHighlighting && id === highlightedColorId) {
           ctx.strokeStyle = CANVAS_THEME.highlight;
           ctx.lineWidth = 2;
           ctx.strokeRect(px + 1, py + 1, cs - 2, cs - 2);
         }
-        if (cs >= LABEL_MIN_PX && color) {
-          ctx.fillStyle = getLuminance(color.hex) > 0.5 ? CANVAS_THEME.labelDark : CANVAS_THEME.labelLight;
-          ctx.font = `${Math.max(8, cs * 0.4)}px monospace`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
+        if (drawLabels && color) {
+          ctx.fillStyle = getLabelColor(color.hex);
           ctx.fillText(color.id, px + cs / 2, py + cs / 2);
         }
+        // 标注画完再恢复透明度：高亮时其他色号随格子一起变淡
+        ctx.globalAlpha = 1;
       }
     }
 
@@ -244,7 +260,7 @@ export function PatternEditor({
       ctx.lineWidth = 2;
       ctx.strokeRect(gx + hoverCell.x * cs + 1, gy + hoverCell.y * cs + 1, cs - 2, cs - 2);
     }
-  }, [stage, view, gridWidth, gridHeight, underlayDataUrl, underlayVisible, underlayOpacity, highlightedColorId, hoverCell, tool, spaceDown]);
+  }, [stage, view, gridWidth, gridHeight, underlayDataUrl, underlayVisible, underlayOpacity, highlightedColorId, hoverCell, tool, spaceDown, showLabels]);
 
   const scheduleDraw = useCallback(() => {
     if (rafRef.current !== null) return;
@@ -772,12 +788,13 @@ export function PatternEditor({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
         <button
           type="button"
           onClick={() => zoomBy(1 / ZOOM_STEP)}
           aria-label={t("zoomOut")}
-          className="flex h-11 w-11 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-lg text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed"
+          title={t("zoomOut")}
+          className={`${CIRCLE_BTN} text-lg`}
         >
           −
         </button>
@@ -786,20 +803,31 @@ export function PatternEditor({
           type="button"
           onClick={() => zoomBy(ZOOM_STEP)}
           aria-label={t("zoomIn")}
-          className="flex h-11 w-11 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-lg text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed"
+          title={t("zoomIn")}
+          className={`${CIRCLE_BTN} text-lg`}
         >
           +
         </button>
         <Button variant="ghost" size="md" className="h-11" onClick={handleFit}>
           {t("fit")}
         </Button>
+        <button
+          type="button"
+          onClick={() => setShowLabels((v) => !v)}
+          aria-label={showLabels ? t("hideLabels") : t("showLabels")}
+          title={showLabels ? t("hideLabels") : t("showLabels")}
+          aria-pressed={showLabels}
+          className={showLabels ? CIRCLE_BTN_ACTIVE : CIRCLE_BTN}
+        >
+          {showLabels ? <EyeIcon className="h-5 w-5" /> : <EyeOffIcon className="h-5 w-5" />}
+        </button>
         {onToggleFullscreen && (
           <button
             type="button"
             onClick={onToggleFullscreen}
             aria-label={fullscreen ? t("fullscreenExit") : t("fullscreen")}
             title={fullscreen ? t("fullscreenExit") : t("fullscreen")}
-            className="flex h-11 w-11 clay-press shrink-0 items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed"
+            className={CIRCLE_BTN}
           >
             {fullscreen ? <CollapseIcon className="h-5 w-5" /> : <ExpandIcon className="h-5 w-5" />}
           </button>

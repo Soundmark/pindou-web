@@ -173,7 +173,8 @@
       "upload": "上传",
       "crop": "裁剪",
       "configure": "配置",
-      "editor": "编辑"
+      "editor": "编辑",
+      "ai": "AI 生成"
     },
     "modeTitle": "想怎么创作？",
     "modeConvertTitle": "上传转换",
@@ -204,7 +205,13 @@
       "imageRisky": "该图案未通过内容审核。",
       "unauthorized": "登录已过期，请重新登录。",
       "uploadFailed": "上传失败，请检查网络后重试。"
-    }
+    },
+    "modeAiTitle": "AI 生图",
+    "modeAiDesc": "上传照片，由 AI 转成像素风图纸",
+    "saveDraft": "保存",
+    "updateDraft": "保存更新",
+    "savingDraft": "保存中…",
+    "draftUpdated": "已更新「我的图案」"
   },
   "editor": {
     "toolGroupAria": "工具",
@@ -225,6 +232,8 @@
     "fit": "适应窗口",
     "fullscreen": "全屏",
     "fullscreenExit": "退出全屏",
+    "showLabels": "显示色号",
+    "hideLabels": "隐藏色号",
     "help": "单指涂色 · 双指拖动缩放 · 滚轮缩放",
     "paletteTitle": "选择颜色",
     "paletteGroupAria": "{group} 色系",
@@ -323,5 +332,74 @@
   "notFound": {
     "title": "页面不存在",
     "backToGallery": "返回画廊"
+  },
+  "ai": {
+    "title": "AI 制作图纸",
+    "styleLabel": "风格",
+    "styleHuman": "人物写实",
+    "styleHumanDesc": "保留神态、五官与表情",
+    "styleChibi": "人物 Q 版",
+    "styleChibiDesc": "Q 版化但保留可辨识特征",
+    "styleAnimal": "动物",
+    "styleAnimalDesc": "保留轮廓、耳朵与花纹",
+    "styleObject": "物品",
+    "styleObjectDesc": "保留轮廓、结构与朝向",
+    "styleLandscape": "风景",
+    "styleLandscapeDesc": "保留构图、大色块与层次",
+    "styleBase": "通用",
+    "styleBaseDesc": "通用低分辨率纯色方格图",
+    "sizeLabel": "尺寸",
+    "sizeSmall": "小",
+    "sizeSmallDesc": "最少格子",
+    "sizeMedium": "中",
+    "sizeMediumDesc": "平衡",
+    "sizeLarge": "大",
+    "sizeLargeDesc": "更多细节",
+    "approxGrid": "约 {count} 格",
+    "sizeHint": "按裁剪区域宽高比自动推导格数（最长边约为所选尺寸）。",
+    "promptLabel": "描述（可选）",
+    "promptPlaceholder": "例如：可爱的粉色小熊，极简像素风，纯白背景",
+    "promptHint": "填写后将覆盖风格预设，由 AI 按描述生成。",
+    "generate": "开始生成",
+    "generating": "生成中…",
+    "remaining": "剩余 {count} 次 AI 生成",
+    "noQuota": "AI 生成次数不足",
+    "signInHint": "登录后即可使用 AI 生成图纸。",
+    "stageUploading": "正在上传图片…",
+    "stageGenerating": "正在提交 AI 任务…",
+    "stagePolling": "AI 正在生成像素画，通常需要 60–90 秒…",
+    "stageConverting": "正在把结果图转成拼豆网格…",
+    "errors": {
+      "noQuota": "AI 生成次数不足，请稍后再试。",
+      "notConfigured": "服务端尚未配置 AI 生图。",
+      "busy": "当前生图人数较多，请稍后重试。",
+      "timeout": "AI 生成超时，次数已退回，请重试。",
+      "failed": "AI 生成失败，请重试。"
+    }
+  },
+  "saveDraft": {
+    "title": "保存到「我的图案」",
+    "name": "名称",
+    "namePlaceholder": "给图案起个名字",
+    "updateHint": "同一草稿再次保存会更新原记录。",
+    "cancel": "取消",
+    "save": "保存",
+    "saving": "保存中…"
+  },
+  "myPatternDetail": {
+    "back": "返回我的图案",
+    "delete": "删除",
+    "deleteConfirm": "确定删除这个草稿吗？此操作不可撤销。",
+    "deleteFailed": "删除失败，请重试。",
+    "edit": "载入编辑器",
+    "loading": "正在加载草稿…",
+    "loadFailed": "草稿加载失败，请重试。",
+    "notFoundTitle": "未找到草稿",
+    "notFoundDescription": "该草稿可能已被删除，或不属于当前账号。",
+    "signInTitle": "登录后查看草稿",
+    "signInDescription": "草稿仅作者本人可查看。",
+    "signInButton": "去登录",
+    "title": "草稿详情",
+    "downloadPng": "下载 PNG"
   }
 }

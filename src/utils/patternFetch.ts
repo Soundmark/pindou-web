@@ -1,4 +1,5 @@
 import { fetchDiagramFileUrl } from "@/services/diagramService";
+import { getToken } from "@/lib/api-client";
 
 /**
  * 取图案 ZIP 的字节。
@@ -26,7 +27,11 @@ export async function fetchPatternZip(
     }
   }
 
-  const res = await fetch(proxyUrl);
+  // 代理通道需带 Bearer：草稿（my_diagrams）按作者放行，匿名会被 403
+  const token = getToken();
+  const res = await fetch(proxyUrl, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
   if (!res.ok) throw new Error("pattern fetch failed");
   return await res.arrayBuffer();
 }

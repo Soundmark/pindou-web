@@ -4,9 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
-import { CollapseIcon, ExpandIcon } from "@/components/editor/icons";
+import { CollapseIcon, ExpandIcon, EyeIcon, EyeOffIcon, FitIcon } from "@/components/editor/icons";
 import { BEAD_PALETTE } from "@/utils/beadColors";
-import { CANVAS_THEME, getLuminance } from "@/utils/canvasTheme";
+import {
+  CANVAS_THEME,
+  getLabelColor,
+  getLabelFontPx,
+  LABEL_RASTER_MIN_PX,
+} from "@/utils/canvasTheme";
 import { clamp, fitViewFor, getStagePoint, zoomAt, type View } from "@/utils/canvasView";
 
 interface PatternCanvasProps {
@@ -16,13 +21,19 @@ interface PatternCanvasProps {
   fullscreen?: boolean;
   /** 传入后在缩放按钮行末尾显示全屏切换钮 */
   onToggleFullscreen?: () => void;
+  /** lg 宽屏三栏工作区：左侧竖排工具栏 + 画布撑满剩余空间 */
+  workspace?: boolean;
 }
 
 const MAX_ZOOM = 40; // px per cell
 const ZOOM_STEP = 1.25;
 const GRID_LINE_MIN_PX = 4; // 跳过细网格线的最小格子屏幕尺寸
 const GRID_LINE_BOLD_MIN_PX = 3; // 每5格粗线的最小格子屏幕尺寸（比细线略低，3px 仍可辨）
-const LABEL_MIN_PX = 20; // 显示色号标签的最小格子屏幕尺寸
+
+const CIRCLE_BTN =
+  "flex h-11 w-11 shrink-0 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed";
+const CIRCLE_BTN_ACTIVE =
+  "flex h-11 w-11 shrink-0 clay-press items-center justify-center rounded-full border-[3px] border-primary-light bg-primary text-primary-ink shadow-button active:shadow-button-pressed";
 
 /**
  * 已发布图纸的只读查看器：滚轮缩放、拖动平移、双指捏合，
@@ -33,8 +44,11 @@ export function PatternCanvas({
   highlightedColorId = null,
   fullscreen = false,
   onToggleFullscreen,
+  workspace = false,
 }: PatternCanvasProps) {
   const t = useTranslations("editor");
+  const [showLabels, setShowLabels] = useState(true);
+  const isRail = workspace && !fullscreen;
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const panRef = useRef<{ x: number; y: number; view: View } | null>(null);
@@ -107,9 +121,10 @@ export function PatternCanvas({
     const y0 = Math.max(0, Math.floor((0 - gy) / cs));
     const y1 = Math.min(gridHeight - 1, Math.ceil((H - gy) / cs));
 
-    const showLabel = cs >= LABEL_MIN_PX;
-    if (showLabel) {
-      ctx.font = `${Math.max(8, cs * 0.4)}px monospace`;
+    // 色号常显：只有格子小于光栅化下限（文字不可见）时才跳过
+    const drawLabels = showLabels && cs >= LABEL_RASTER_MIN_PX;
+    if (drawLabels) {
+      ctx.font = `${getLabelFontPx(cs)}px monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
     }
@@ -129,17 +144,17 @@ export function PatternCanvas({
         const color = BEAD_PALETTE[id];
         ctx.fillStyle = color?.hex ?? "#ffffff";
         ctx.fillRect(px, py, cs, cs);
-        ctx.globalAlpha = 1;
         if (isHighlighting && id === highlightedColorId) {
           ctx.strokeStyle = CANVAS_THEME.highlight;
           ctx.lineWidth = 2;
           ctx.strokeRect(px + 1, py + 1, cs - 2, cs - 2);
         }
-        if (showLabel && color) {
-          ctx.fillStyle =
-            getLuminance(color.hex) > 0.5 ? CANVAS_THEME.labelDark : CANVAS_THEME.labelLight;
+        if (drawLabels && color) {
+          ctx.fillStyle = getLabelColor(color.hex);
           ctx.fillText(color.id, px + cs / 2, py + cs / 2);
         }
+        // 标注画完再恢复透明度：高亮时其他色号随格子一起变淡
+        ctx.globalAlpha = 1;
       }
     }
 
@@ -178,7 +193,7 @@ export function PatternCanvas({
       }
       ctx.stroke();
     }
-  }, [stage, view, gridWidth, gridHeight, pixels, highlightedColorId]);
+  }, [stage, view, gridWidth, gridHeight, pixels, highlightedColorId, showLabels]);
 
   const scheduleDraw = useCallback(() => {
     if (rafRef.current !== null) return;
@@ -336,7 +351,9 @@ export function PatternCanvas({
       className={
         fullscreen
           ? "flex w-full min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto px-4"
-          : "flex w-full flex-col items-center gap-4"
+          : workspace
+            ? "flex w-full flex-col items-center gap-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-3"
+            : "flex w-full flex-col items-center gap-4"
       }
     >
       <div
@@ -344,7 +361,9 @@ export function PatternCanvas({
         className={
           fullscreen
             ? "relative w-full flex-1 min-h-48 overflow-hidden rounded-3xl border-[3px] border-clay-border bg-surface shadow-card"
-            : "relative aspect-4/3 w-full max-w-120 overflow-hidden rounded-3xl border-[3px] border-clay-border bg-surface shadow-card"
+            : workspace
+              ? "relative aspect-4/3 w-full max-w-120 overflow-hidden rounded-3xl border-[3px] border-clay-border bg-surface shadow-card lg:aspect-auto lg:max-w-none lg:min-h-0 lg:flex-1"
+              : "relative aspect-4/3 w-full max-w-120 overflow-hidden rounded-3xl border-[3px] border-clay-border bg-surface shadow-card"
         }
       >
         {viewReady ? (
@@ -365,34 +384,73 @@ export function PatternCanvas({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      {/* lg 工作区下用 order-first 排到画布左侧，同一份 DOM 无需 JS 媒体查询 */}
+      <div
+        className={
+          isRail
+            ? "flex shrink-0 flex-wrap items-center justify-center gap-2 lg:order-first lg:w-14 lg:flex-col lg:flex-nowrap lg:self-start lg:rounded-3xl lg:border-[3px] lg:border-clay-border lg:bg-card-bg lg:p-1.5 lg:shadow-card"
+            : "flex shrink-0 flex-wrap items-center justify-center gap-2"
+        }
+      >
         <button
           type="button"
           onClick={() => zoomBy(1 / ZOOM_STEP)}
           aria-label={t("zoomOut")}
-          className="flex h-11 w-11 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-lg text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed"
+          title={t("zoomOut")}
+          className={`${CIRCLE_BTN} text-lg`}
         >
           −
         </button>
-        <span className="w-14 text-center text-sm tabular-nums text-text-secondary">{percent}%</span>
+        <span
+          className={
+            isRail
+              ? "w-14 text-center text-sm tabular-nums text-text-secondary lg:w-full lg:text-xs"
+              : "w-14 text-center text-sm tabular-nums text-text-secondary"
+          }
+        >
+          {percent}%
+        </span>
         <button
           type="button"
           onClick={() => zoomBy(ZOOM_STEP)}
           aria-label={t("zoomIn")}
-          className="flex h-11 w-11 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-lg text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed"
+          title={t("zoomIn")}
+          className={`${CIRCLE_BTN} text-lg`}
         >
           +
         </button>
-        <Button variant="ghost" size="md" className="h-11" onClick={handleFit}>
-          {t("fit")}
-        </Button>
+        {isRail ? (
+          <button
+            type="button"
+            onClick={handleFit}
+            aria-label={t("fit")}
+            title={t("fit")}
+            className={CIRCLE_BTN}
+          >
+            <FitIcon className="h-5 w-5" />
+          </button>
+        ) : (
+          <Button variant="ghost" size="md" className="h-11" onClick={handleFit}>
+            {t("fit")}
+          </Button>
+        )}
+        <button
+          type="button"
+          onClick={() => setShowLabels((v) => !v)}
+          aria-label={showLabels ? t("hideLabels") : t("showLabels")}
+          title={showLabels ? t("hideLabels") : t("showLabels")}
+          aria-pressed={showLabels}
+          className={showLabels ? CIRCLE_BTN_ACTIVE : CIRCLE_BTN}
+        >
+          {showLabels ? <EyeIcon className="h-5 w-5" /> : <EyeOffIcon className="h-5 w-5" />}
+        </button>
         {onToggleFullscreen && (
           <button
             type="button"
             onClick={onToggleFullscreen}
             aria-label={fullscreen ? t("fullscreenExit") : t("fullscreen")}
             title={fullscreen ? t("fullscreenExit") : t("fullscreen")}
-            className="flex h-11 w-11 clay-press shrink-0 items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed"
+            className={CIRCLE_BTN}
           >
             {fullscreen ? <CollapseIcon className="h-5 w-5" /> : <ExpandIcon className="h-5 w-5" />}
           </button>

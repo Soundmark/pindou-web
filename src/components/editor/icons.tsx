@@ -167,6 +167,17 @@ export function ExpandIcon({ className }: IconProps) {
   );
 }
 
+export function FitIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <path d="M9 3v4a2 2 0 0 1-2 2H3" />
+      <path d="M15 3v4a2 2 0 0 0 2 2h4" />
+      <path d="M9 21v-4a2 2 0 0 0-2-2H3" />
+      <path d="M15 21v-4a2 2 0 0 1 2-2h4" />
+    </Svg>
+  );
+}
+
 export function CollapseIcon({ className }: IconProps) {
   return (
     <Svg className={className}>

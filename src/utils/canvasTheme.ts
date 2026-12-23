@@ -23,6 +23,30 @@ export function getLuminance(hex: string): number {
 }
 
 /**
+ * 色号常显时的光栅化下限：格子不足 2 CSS px 时字符已小于 1 个设备像素，
+ * fillText 没有可见输出，跳过纯属性能保护，不构成可感知的缩放阈值。
+ */
+export const LABEL_RASTER_MIN_PX = 2;
+
+/** 色号字号：随格子线性缩放，保证 3 字符（A01）放得进格子。 */
+export function getLabelFontPx(cellSize: number): number {
+  return Math.max(1, cellSize * 0.4);
+}
+
+// 按 hex 缓存明暗判断：色号常显后每帧每格都取标注色，避免重复解析亮度。
+const labelColorCache = new Map<string, string>();
+
+/** 格子色号文字颜色（深底白字 / 浅底深字）。 */
+export function getLabelColor(hex: string): string {
+  let color = labelColorCache.get(hex);
+  if (!color) {
+    color = getLuminance(hex) > 0.5 ? CANVAS_THEME.labelDark : CANVAS_THEME.labelLight;
+    labelColorCache.set(hex, color);
+  }
+  return color;
+}
+
+/**
  * 社交媒体素材（封面/图纸）的 Canvas 色板。
  * 与 globals.css 的 @theme inline 一一对应；改主题色时必须同步这里。
  */

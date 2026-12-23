@@ -87,6 +87,7 @@ export default function MyPatternsPage() {
                   height={d.height}
                   colorCount={d.colorCount}
                   favoriteCount={0}
+                  href={`/my-patterns/${d._id}`}
                 />
                 <button
                   onClick={() => {

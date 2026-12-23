@@ -8,8 +8,8 @@ interface ColorLegendProps {
   pixels: number[][];
   highlightedColorId: number | null;
   onHighlightColor: (colorId: number | null) => void;
-  /** wrap：现有换行列表；strip：全屏覆盖层底部的单行横向滚动条 */
-  orientation?: "wrap" | "strip";
+  /** wrap：换行列表；strip：全屏底部单行滚动条；panel：lg 右栏卡片（<lg 同 wrap） */
+  orientation?: "wrap" | "strip" | "panel";
 }
 
 export function ColorLegend({
@@ -20,6 +20,7 @@ export function ColorLegend({
 }: ColorLegendProps) {
   const t = useTranslations("legend");
   const isStrip = orientation === "strip";
+  const isPanel = orientation === "panel";
   const stats = useMemo(() => {
     const countMap = new Map<number, number>();
     let total = 0;
@@ -52,11 +53,19 @@ export function ColorLegend({
       className={
         isStrip
           ? "w-full shrink-0 border-t-[3px] border-clay-border bg-card-bg"
-          : "w-full"
+          : isPanel
+            ? "w-full lg:flex lg:h-full lg:min-h-0 lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-hidden lg:rounded-3xl lg:border-[3px] lg:border-clay-border lg:bg-card-bg lg:shadow-card"
+            : "w-full"
       }
     >
       {!isStrip && (
-        <p className="mb-3 text-sm text-text-secondary">
+        <p
+          className={
+            isPanel
+              ? "mb-3 text-sm text-text-secondary lg:mb-0 lg:shrink-0 lg:border-b-[3px] lg:border-clay-border lg:px-4 lg:py-3 lg:text-xs"
+              : "mb-3 text-sm text-text-secondary"
+          }
+        >
           {t.rich("stats", {
             total: stats.total,
             colors: stats.entries.length,
@@ -68,7 +77,9 @@ export function ColorLegend({
         className={
           isStrip
             ? "flex gap-2 overflow-x-auto px-3 py-2 overscroll-x-contain"
-            : "flex flex-wrap gap-2"
+            : isPanel
+              ? "flex flex-wrap gap-2 lg:min-h-0 lg:flex-1 lg:flex-col lg:flex-nowrap lg:gap-1.5 lg:overflow-y-auto lg:overscroll-contain lg:p-3"
+              : "flex flex-wrap gap-2"
         }
       >
         {stats.entries.map(({ colorId, count, color }) => {
@@ -79,7 +90,9 @@ export function ColorLegend({
               onClick={() =>
                 onHighlightColor(isActive ? null : colorId)
               }
-              className={`flex shrink-0 clay-press items-center gap-1.5 rounded-full border-[3px] px-3 py-1.5 text-sm min-h-[44px] ${
+              className={`flex shrink-0 clay-press items-center gap-1.5 rounded-full border-[3px] px-3 py-1.5 text-sm min-h-11 ${
+                isPanel ? "lg:w-full lg:justify-start lg:rounded-2xl lg:scale-100 lg:py-2" : ""
+              } ${
                 isActive
                   ? "border-primary/30 bg-primary/15 shadow-sm scale-105"
                   : "border-clay-border bg-surface shadow-button-secondary"
@@ -91,7 +104,9 @@ export function ColorLegend({
               }
             >
               <span
-                className="inline-block h-4 w-4 rounded-sm border border-gray-200 flex-shrink-0"
+                className={`inline-block h-4 w-4 rounded-sm border border-gray-200 shrink-0 ${
+                  isPanel ? "lg:h-5 lg:w-5" : ""
+                }`}
                 style={{ backgroundColor: color?.hex ?? "#fff" }}
               />
               <span
@@ -101,7 +116,9 @@ export function ColorLegend({
               >
                 {color?.id}
               </span>
-              <span className="text-xs text-text-muted">×{count}</span>
+              <span className={`text-xs text-text-muted ${isPanel ? "lg:ml-auto" : ""}`}>
+                ×{count}
+              </span>
             </button>
           );
         })}

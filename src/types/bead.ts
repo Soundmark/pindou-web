@@ -13,6 +13,10 @@ export type ColorSimplifyLevel = "none" | "low" | "medium" | "high";
 
 export type StyleType = "cartoon" | "anime" | "flat" | "none";
 
+export type DenoiseStrength = "off" | "light" | "standard" | "strong";
+
+export const DEFAULT_DENOISE_STRENGTH: DenoiseStrength = "standard";
+
 export interface PatternCell {
   x: number;
   y: number;

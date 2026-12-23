@@ -304,9 +304,17 @@ export default function PatternDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    // 查看态 lg 锁定一屏高度（59px = Header h-14(56px) + border-b-[3px]，改 Header 时同步）；
+    // 编辑态不锁高度，编辑器工具栏较高，避免被 overflow-hidden 裁切
+    <div
+      className={
+        isEditing
+          ? "mx-auto max-w-4xl px-4 py-8 lg:px-6"
+          : "mx-auto max-w-4xl px-4 py-8 lg:flex lg:h-[calc(100dvh-59px)] lg:max-w-360 lg:flex-col lg:overflow-hidden lg:px-6 lg:py-4"
+      }
+    >
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-8 lg:mb-4 lg:shrink-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-2xl font-bold text-text-primary">{diagram.name}</h1>
           {canManage && (
@@ -351,7 +359,11 @@ export default function PatternDetailPage({
         className={
           isFullscreen
             ? "fixed inset-0 z-60 flex flex-col bg-background animate-fade-in"
-            : "flex flex-col items-center gap-6"
+            : isEditing
+              ? "flex flex-col items-center gap-6"
+              : hasPattern
+                ? "flex flex-col items-center gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-4"
+                : "flex flex-col items-center gap-6"
         }
       >
         {isFullscreen && (
@@ -390,6 +402,7 @@ export default function PatternDetailPage({
             highlightedColorId={highlightedColor}
             fullscreen={isFullscreen}
             onToggleFullscreen={toggleFullscreen}
+            workspace
           />
         ) : (
           <PatternAreaPlaceholder
@@ -406,7 +419,7 @@ export default function PatternDetailPage({
             pixels={pixels}
             highlightedColorId={highlightedColor}
             onHighlightColor={setHighlightedColor}
-            orientation={isFullscreen ? "strip" : "wrap"}
+            orientation={isFullscreen ? "strip" : "panel"}
           />
         )}
 
@@ -458,7 +471,7 @@ export default function PatternDetailPage({
 
       {/* Actions */}
       {!isEditing && (
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3 lg:mt-4 lg:shrink-0">
           {status === "authenticated" && (
             <Button
               variant={favorited ? "primary" : "secondary"}

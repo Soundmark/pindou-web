@@ -16,6 +16,8 @@ interface GalleryCardProps {
   favoriteCount: number;
   isFavorited?: boolean;
   onFavorite?: (id: string) => void;
+  /** 卡片目标地址；缺省为公开图纸详情 `/patterns/<id>`（草稿传 `/my-patterns/<id>`） */
+  href?: string;
 }
 
 export function GalleryCard({
@@ -29,13 +31,14 @@ export function GalleryCard({
   favoriteCount,
   isFavorited,
   onFavorite,
+  href,
 }: GalleryCardProps) {
   const { data: session } = useSession();
   const t = useTranslations("card");
 
   return (
     <Link
-      href={`/patterns/${_id}`}
+      href={href ?? `/patterns/${_id}`}
       className="group rounded-2xl border-[3px] border-clay-border bg-card-bg shadow-card transition-[transform,box-shadow] duration-200 ease-bounce hover:-translate-y-1 hover:shadow-card-hover"
     >
       <div className="relative aspect-square overflow-hidden rounded-t-2xl bg-gray-100">
