@@ -17,9 +17,30 @@ import {
   type AiLoadStage,
   type AiPatternSize,
   type AiStyleType,
+  type AiStyleOption,
 } from "@/utils/aiConfig";
 
 export type { AiLoadStage, AiPatternSize, AiStyleType } from "@/utils/aiConfig";
+
+/** 保留服务端顺序，空列表或无效响应交给面板回退到基础风格。 */
+export async function fetchAiStyles(signal: AbortSignal): Promise<AiStyleOption[]> {
+  const { items } = await apiFetch<{ items?: AiStyleOption[] }>("/api/ai", {
+    method: "POST",
+    body: { action: "styles" },
+    signal,
+  });
+  if (
+    !Array.isArray(items) || !items.length ||
+    !items.every((item) =>
+      typeof item?.value === "string" && item.value.trim() &&
+      typeof item.label === "string" && item.label.trim() &&
+      typeof item.description === "string"
+    )
+  ) {
+    throw new Error("ai_styles_unavailable");
+  }
+  return items;
+}
 
 export interface AiStylizeInput {
   /** 裁剪后的源图（PNG Blob / File） */
@@ -98,7 +119,7 @@ export async function aiStylize(
       size: input.size,
       gridWidth: input.gridWidth,
       gridHeight: input.gridHeight,
-      // 模型不传：与 pindou 一致走服务端默认 gpt-image-2（前端不选不下发）
+      // 扩展风格的模型、提示词和参考图均由服务端选择。
       customPrompt: input.customPrompt?.trim() || "",
     },
   });

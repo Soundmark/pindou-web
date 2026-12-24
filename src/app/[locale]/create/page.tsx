@@ -463,41 +463,52 @@ export default function CreatePage() {
     else setPublishError(result.error || t("saveFailed"));
   };
 
+  // 小屏常需滚动到页尾确认裁剪，下一步从标题和进度开始。
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step]);
+
   const showSteps = step !== "mode" && mode !== null;
   const steps = mode ? MODE_STEPS[mode] : [];
   const remaining = typeof user?.remaining === "number" ? user.remaining : null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="mb-8 text-center text-2xl font-bold text-text-primary">
+    <div className="mx-auto max-w-2xl px-4 py-4 sm:py-8">
+      <h1 className={`mb-4 text-center text-xl font-bold text-text-primary sm:mb-8 sm:text-2xl ${
+        step === "ai" ? "max-sm:sr-only" : ""
+      }`}>
         {t("title")}
       </h1>
 
       {/* Step Indicator（按模式派生；方式选择步不显示） */}
       {showSteps && (
-        <div className="mb-8 flex items-center justify-center gap-2 whitespace-nowrap">
+        <div className="mb-5 flex items-start justify-center sm:mb-8 sm:gap-2 sm:whitespace-nowrap">
           {steps.map((s, i) => (
-            <div key={s} className="flex shrink-0 items-center gap-2">
+            <div
+              key={s}
+              aria-current={step === s ? "step" : undefined}
+              className="relative flex flex-1 flex-col items-center gap-1 sm:flex-none sm:flex-row sm:gap-2"
+            >
               <div
-                className={`flex h-11 w-11 items-center justify-center rounded-full border-[3px] font-heading text-sm font-semibold ${
+                className={`relative z-10 flex size-8 items-center justify-center rounded-full border-[3px] font-heading sm:size-11 text-sm font-semibold ${
                   step === s
                     ? "border-primary-light bg-primary text-primary-ink shadow-button"
                     : steps.indexOf(step) > i
-                    ? "border-primary-light bg-primary/25 text-primary-strong"
+                    ? "border-primary-light bg-primary-light text-primary-ink"
                     : "border-clay-border bg-surface text-gray-400"
                 }`}
               >
                 {i + 1}
               </div>
               <span
-                className={`hidden text-sm sm:inline ${
-                  step === s ? "font-semibold text-primary-strong" : "text-gray-400"
+                className={`text-center text-xs sm:text-sm ${
+                  step === s ? "font-semibold text-primary-strong" : "text-text-secondary"
                 }`}
               >
                 {t(`steps.${s}`)}
               </span>
               {i < steps.length - 1 && (
-                <div className="h-[3px] w-8 rounded-full bg-clay-border sm:w-10" />
+                <div className="absolute top-4 left-1/2 h-[3px] w-full rounded-full bg-clay-border sm:static sm:w-10" />
               )}
             </div>
           ))}

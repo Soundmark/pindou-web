@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import localFont from "next/font/local";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { QueryProvider } from "@/providers/QueryProvider";
-import { Header } from "@/components/layout/Header";
+import { Header, MobileNavigation } from "@/components/layout/Header";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -58,13 +58,17 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`h-full ${fredoka.variable} ${nunito.variable}`}>
+    <html
+      lang={locale}
+      className={`h-full scroll-pt-16 max-lg:scroll-pb-[calc(4.5rem+env(safe-area-inset-bottom))] ${fredoka.variable} ${nunito.variable}`}
+    >
       <body className="min-h-full flex flex-col bg-background text-text-primary antialiased">
         <NextIntlClientProvider>
           <QueryProvider>
             <AuthProvider>
               <Header />
               <main className="flex-1">{children}</main>
+              <MobileNavigation />
             </AuthProvider>
           </QueryProvider>
         </NextIntlClientProvider>

@@ -19,13 +19,14 @@ import { AuthAlert, AuthField } from "@/components/auth/AuthForm";
 interface ProfileEditorProps {
   open: boolean;
   onClose: () => void;
+  onSignOut: () => void;
 }
 
 /** 与后端 LOCAL_AUTH.nicknameMin/Max 对齐（services/routes 的注册校验同一份） */
 const NICKNAME_MIN = 1;
 const NICKNAME_MAX = 20;
 
-export function ProfileEditor({ open, onClose }: ProfileEditorProps) {
+export function ProfileEditor({ open, onClose, onSignOut }: ProfileEditorProps) {
   const t = useTranslations("auth");
   const tc = useTranslations("common");
   const { user, refresh } = useAuth();
@@ -99,6 +100,9 @@ export function ProfileEditor({ open, onClose }: ProfileEditorProps) {
         />
         <Button type="submit" className="w-full" disabled={saving || unchanged}>
           {saving ? t("profileSaving") : tc("save")}
+        </Button>
+        <Button type="button" variant="ghost" className="lg:hidden" onClick={onSignOut} disabled={saving}>
+          {tc("signOut")}
         </Button>
       </form>
     </Modal>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { GridSquareIcon, LayersIcon, PhotoIcon, WandIcon } from "@/components/editor/icons";
 
@@ -26,20 +27,23 @@ export function ModeSelector({ onSelectMode }: ModeSelectorProps) {
 
   return (
     <div className="w-full">
-      <p className="mb-6 text-center text-lg font-semibold text-text-primary">{t("modeTitle")}</p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <p className="mb-4 text-center text-base sm:mb-6 sm:text-lg font-semibold text-text-primary">{t("modeTitle")}</p>
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {modes.map(({ key, title, desc, Icon }) => (
           <button
             key={key}
             type="button"
             onClick={() => onSelectMode(key)}
-            className="clay-press flex min-h-11 flex-col items-center gap-3 rounded-2xl border-[3px] border-clay-border bg-card-bg p-6 text-center shadow-card transition-[transform,box-shadow,border-color] duration-150 hover:border-clay-border-strong active:translate-y-1 active:shadow-button-secondary-pressed"
+            className="clay-press flex min-h-11 items-center sm:flex-col gap-3 rounded-2xl border-[3px] border-clay-border bg-card-bg p-3 text-left sm:p-6 sm:text-center shadow-card transition-[transform,box-shadow,border-color] duration-150 hover:border-clay-border-strong active:translate-y-1 active:shadow-button-secondary-pressed"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-primary-light bg-primary/15 text-primary-strong">
+            <span className="flex size-12 shrink-0 items-center sm:size-14 justify-center rounded-full border-[3px] border-primary-light bg-primary/15 text-primary-strong">
               <Icon className="h-7 w-7" />
             </span>
-            <span className="font-heading text-base font-bold text-text-primary">{title}</span>
-            <span className="text-sm text-text-secondary">{desc}</span>
+            <span className="flex flex-1 flex-col gap-1 sm:gap-3">
+              <span className="font-heading text-base font-bold text-text-primary">{title}</span>
+              <span className="text-sm text-text-secondary">{desc}</span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-text-secondary sm:hidden" />
           </button>
         ))}
       </div>

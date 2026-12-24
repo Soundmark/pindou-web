@@ -33,6 +33,7 @@ export function LanguageSwitcher({ size = "md" }: LanguageSwitcherProps) {
       type="button"
       variant="secondary"
       size={size}
+      className="shrink-0 max-lg:h-11"
       onClick={switchTo}
       aria-label={t("switchAria")}
     >

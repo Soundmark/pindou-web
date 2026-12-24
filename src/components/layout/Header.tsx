@@ -1,47 +1,77 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { CircleUserRound, FolderHeart, Images, SquarePlus, Tags } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/providers/AuthProvider";
-import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ProfileEditor } from "@/components/auth/ProfileEditor";
 
+function Navigation({ mobile }: { mobile: boolean }) {
+  const { session, user } = useAuth();
+  const pathname = usePathname();
+  const t = useTranslations("header");
+  const gallery = { href: "/gallery", label: t("navGallery"), Icon: Images };
+  const create = { href: "/create", label: t("navCreate"), Icon: SquarePlus };
+  const links = [
+    ...(mobile ? [gallery, create] : [create, gallery]),
+    ...(mobile || session ? [{ href: "/my-patterns", label: t("navMyPatterns"), Icon: FolderHeart }] : []),
+    ...(user?.isAdmin ? [{ href: "/admin/tags", label: t("navAdminTags"), Icon: Tags }] : []),
+  ];
+
+  return (
+    <nav
+      aria-label={t("navigation")}
+      className={mobile
+        ? "sticky bottom-0 z-40 flex shrink-0 gap-1 border-t-2 border-clay-border bg-surface px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(160,118,124,0.1)] lg:hidden"
+        : "hidden items-center gap-3 lg:flex"}
+    >
+      {links.map(({ href, label, Icon }) => {
+        const active = pathname.startsWith(href) || (href === "/gallery" && pathname.startsWith("/patterns/"));
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`transition-colors ${mobile
+              ? "flex min-h-13 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-center text-xs leading-tight font-semibold"
+              : "rounded-full px-3 py-1.5 text-sm"
+            } ${active
+              ? "bg-primary/15 font-bold text-primary-strong"
+              : "text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            {mobile && <Icon aria-hidden className="size-5" />}
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function MobileNavigation() {
+  return <Navigation mobile />;
+}
+
 export function Header() {
-  const { session, user, signOut } = useAuth();
+  const { session, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations("header");
   const tc = useTranslations("common");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-
-  // Close mobile menu on route change
-  useEffect(() => {
-    queueMicrotask(() => setMobileMenuOpen(false));
-  }, [pathname]);
-
-  const goLogin = () => {
-    router.push(`/login?returnTo=${encodeURIComponent(pathname)}`);
-  };
 
   const handleSignOut = () => {
     signOut();
     router.push("/gallery");
   };
 
-  const navLinks = [
-    { href: "/create", label: t("navCreate") },
-    { href: "/gallery", label: t("navGallery") },
-    ...(session ? [{ href: "/my-patterns", label: t("navMyPatterns") }] : []),
-    ...(user?.isAdmin ? [{ href: "/admin/tags", label: t("navAdminTags") }] : []),
-  ];
-
   return (
     <header className="sticky top-0 z-50 border-b-[3px] border-clay-border bg-background shadow-[0_4px_12px_rgba(214,120,138,0.08)]">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-4">
         <div className="flex items-center gap-6">
           <Link
             href="/gallery"
@@ -49,149 +79,59 @@ export function Header() {
           >
             Pindou
           </Link>
-          <nav className="hidden items-center gap-4 sm:flex">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-                  pathname.startsWith(link.href)
-                    ? "bg-primary/15 font-semibold text-primary-strong"
-                    : "text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          <Navigation mobile={false} />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           {session ? (
-            <div className="flex items-center gap-3">
+            <>
               <button
                 type="button"
                 onClick={() => setProfileOpen(true)}
                 aria-label={t("editProfile")}
                 title={t("editProfile")}
-                className="hidden h-11 items-center gap-2 rounded-full px-2 text-sm text-text-secondary transition-colors hover:text-text-primary sm:inline-flex"
+                className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-sm text-text-secondary hover:text-text-primary"
               >
-                {session.user?.image && (
-                  <img
-                    src={session.user.image}
-                    alt=""
-                    className="h-7 w-7 rounded-full"
-                  />
+                {session.user?.image ? (
+                  <img src={session.user.image} alt="" className="size-7 shrink-0 rounded-full" />
+                ) : (
+                  <CircleUserRound aria-hidden className="size-6 shrink-0" />
                 )}
-                <span className="max-w-[160px] truncate underline-offset-4 hover:underline">
+                <span className="hidden max-w-40 truncate underline-offset-4 hover:underline min-[380px]:block">
                   {session.user?.name}
                 </span>
               </button>
               <Button
                 onClick={handleSignOut}
+                aria-label={tc("signOut")}
                 variant="secondary"
                 size="sm"
-                className="max-sm:hidden"
-              >
-                {tc("signOut")}
-              </Button>
-            </div>
-          ) : (
-            <Button
-              onClick={goLogin}
-              size="sm"
-              className="max-sm:hidden"
-            >
-              {tc("signIn")}
-            </Button>
-          )}
-
-          <div className="max-sm:hidden">
-            <LanguageSwitcher size="sm" />
-          </div>
-
-          {/* Hamburger button — visible on mobile only */}
-          <button
-            onClick={() => setMobileMenuOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border-[3px] border-clay-border bg-surface text-text-secondary shadow-button-secondary transition-[transform,box-shadow] active:translate-y-[3px] active:shadow-button-secondary-pressed sm:hidden"
-            aria-label={t("openMenu")}
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile menu modal */}
-      <Modal
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        className="max-w-xs"
-      >
-        <div className="flex flex-col gap-1">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className={`rounded-2xl px-4 py-3 text-sm font-medium transition-colors ${
-                pathname.startsWith(link.href)
-                  ? "bg-primary/15 font-semibold text-primary-strong"
-                  : "text-text-secondary hover:text-text-primary"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
-          <div className="mt-2 px-4">
-            <LanguageSwitcher />
-          </div>
-          {session ? (
-            <>
-              <hr className="my-2 border-gray-100" />
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setProfileOpen(true);
-                }}
-                className="flex items-center gap-3 rounded-2xl px-4 py-2 text-left text-sm text-text-secondary transition-colors hover:bg-gray-100 hover:text-text-primary"
-              >
-                {session.user?.image && (
-                  <img
-                    src={session.user.image}
-                    alt=""
-                    className="h-8 w-8 rounded-full"
-                  />
-                )}
-                <span className="truncate">{session.user?.name}</span>
-              </button>
-              <Button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  handleSignOut();
-                }}
-                variant="secondary"
-                className="mx-4 mt-1"
+                className="shrink-0 max-lg:hidden"
               >
                 {tc("signOut")}
               </Button>
             </>
           ) : (
-            <Button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                goLogin();
-              }}
-              className="mx-4 mt-2"
-            >
-              {tc("signIn")}
-            </Button>
+            pathname !== "/login" && (
+              <Button
+                onClick={() => router.push(`/login?returnTo=${encodeURIComponent(pathname)}`)}
+                size="sm"
+                className="max-lg:h-11"
+              >
+                {tc("signIn")}
+              </Button>
+            )
           )}
+          <LanguageSwitcher size="sm" />
         </div>
-      </Modal>
-
-      <ProfileEditor open={profileOpen} onClose={() => setProfileOpen(false)} />
+      </div>
+      <ProfileEditor
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onSignOut={() => {
+          setProfileOpen(false);
+          handleSignOut();
+        }}
+      />
     </header>
   );
 }

@@ -1,22 +1,8 @@
 /**
- * AI 生图配置（单一事实来源）。
- *
- * 与参考仓库 `D:\github\pindou` 的定义逐项对齐：
- *   - 风格/尺寸选项：`src/pages/index/types.ts` 的 `STYLE_OPTIONS` / `SIZE_OPTIONS`
- *   - 尺寸预算与短边下限：`src/components/PhotoRecognition/index.tsx` 的 `AI_SIZE_BUDGET` / `AI_GRID_MIN`
- *   - 模型与轮询节奏：`src/utils/aiStylize.ts` 的 `POLL_INTERVAL` / `MAX_ATTEMPTS`，以及服务端 `DEFAULT_AI_MODEL`
- *   - 源图上传前缀：`src/utils/aiStylize.ts` 的 `ai-style/source`
- *
- * 注意：提示词与 apiKey 只在服务端（pindou/server 或云函数），前端只传风格/尺寸/网格/描述/模型标识。
+ * 风格列表由 /api/ai 的 styles 动作下发，模型、提示词和参考图由服务端选择。
+ * 基础选项、尺寸和轮询节奏与 pindou/src/pages/index/types.ts、aiStylize.ts 对齐。
  */
-
-export type AiStyleType =
-  | "human"
-  | "human_chibi"
-  | "animal"
-  | "object"
-  | "landscape"
-  | "base";
+export type AiStyleType = string;
 
 export type AiPatternSize = "small" | "medium" | "large";
 
@@ -24,10 +10,9 @@ export type AiLoadStage = "uploading" | "generating" | "polling";
 
 export interface AiStyleOption {
   value: AiStyleType;
-  /** next-intl `ai` 命名空间下的标签键 */
-  labelKey: string;
-  /** next-intl `ai` 命名空间下的描述键 */
-  descKey: string;
+  label: string;
+  description: string;
+  icon?: string;
 }
 
 export interface AiSizeOption {
@@ -38,14 +23,14 @@ export interface AiSizeOption {
   defaultGrid: number;
 }
 
-/** 与 pindou 的 STYLE_OPTIONS 顺序一致；默认选第一项（human） */
-export const STYLE_OPTIONS: AiStyleOption[] = [
-  { value: "human", labelKey: "styleHuman", descKey: "styleHumanDesc" },
-  { value: "human_chibi", labelKey: "styleChibi", descKey: "styleChibiDesc" },
-  { value: "animal", labelKey: "styleAnimal", descKey: "styleAnimalDesc" },
-  { value: "object", labelKey: "styleObject", descKey: "styleObjectDesc" },
-  { value: "landscape", labelKey: "styleLandscape", descKey: "styleLandscapeDesc" },
-  { value: "base", labelKey: "styleBase", descKey: "styleBaseDesc" },
+/** 旧服务端或网络异常时的基础列表，也用于英文界面的本地化。 */
+export const STYLE_OPTIONS = [
+  { value: "human", icon: "person", labelKey: "styleHuman", descKey: "styleHumanDesc" },
+  { value: "human_chibi", icon: "bear", labelKey: "styleChibi", descKey: "styleChibiDesc" },
+  { value: "animal", icon: "paw", labelKey: "styleAnimal", descKey: "styleAnimalDesc" },
+  { value: "object", icon: "brick", labelKey: "styleObject", descKey: "styleObjectDesc" },
+  { value: "landscape", icon: "mountain", labelKey: "styleLandscape", descKey: "styleLandscapeDesc" },
+  { value: "base", icon: "sparkle", labelKey: "styleBase", descKey: "styleBaseDesc" },
 ];
 
 /** 与 pindou 的 SIZE_OPTIONS 一致（小 24 / 中 50 / 大 75） */
@@ -64,9 +49,6 @@ export const AI_SIZE_BUDGET: Record<AiPatternSize, number> = {
 
 /** 短边下限：过窄的网格会让 AI 与提取都失效 */
 export const AI_GRID_MIN = 8;
-
-/** 默认模型（服务端缺省 gpt-image-2；与 pindou 一致不开放选择） */
-export const DEFAULT_AI_MODEL = "gpt-image-2";
 
 /** 源图上传到 OSS 的前缀（与服务端 AI 缓存清理/签名路径一致） */
 export const AI_SOURCE_PREFIX = "ai-style/source";

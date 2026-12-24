@@ -18,13 +18,13 @@ import {
   getLabelFontPx,
   LABEL_RASTER_MIN_PX,
 } from "@/utils/canvasTheme";
-import { clamp, fitViewFor, getStagePoint, zoomAt, type View } from "@/utils/canvasView";
+import { fitViewFor, getStagePoint, pinchPattern, zoomPatternAt, type View } from "@/utils/canvasView";
 import { cloneGrid, createEmptyGrid, EMPTY_CELL, floodFill } from "@/utils/pixelGrid";
 import { convertImageToGrid } from "@/utils/imageToGrid";
 import { EditorToolbar, type EditorTool } from "./EditorToolbar";
 import { ColorPalette } from "./ColorPalette";
 import { UnderlayControls } from "./UnderlayControls";
-import { CollapseIcon, ExpandIcon, EyeIcon, EyeOffIcon } from "./icons";
+import { PatternViewControls } from "@/components/pattern/PatternViewControls";
 
 interface PatternEditorProps {
   pixels: number[][];
@@ -42,18 +42,11 @@ interface PatternEditorProps {
   onToggleFullscreen?: () => void;
 }
 
-const MAX_ZOOM = 40; // px per cell
-const ZOOM_STEP = 1.25;
 const HISTORY_LIMIT = 50;
 const RECENT_LIMIT = 8;
 const GRID_LINE_MIN_PX = 4; // 跳过网格线的最小格子屏幕尺寸
 const GRID_LINE_BOLD_MIN_PX = 3; // 每5格粗线的最小格子屏幕尺寸（比细线略低，3px 仍可辨）
 const DEFAULT_UNDERLAY_OPACITY = 0.35;
-
-const CIRCLE_BTN =
-  "flex h-11 w-11 shrink-0 clay-press items-center justify-center rounded-full border-[3px] border-clay-border bg-surface text-text-secondary shadow-button-secondary active:shadow-button-secondary-pressed";
-const CIRCLE_BTN_ACTIVE =
-  "flex h-11 w-11 shrink-0 clay-press items-center justify-center rounded-full border-[3px] border-primary-light bg-primary text-primary-ink shadow-button active:shadow-button-pressed";
 
 const isPaintTool = (tool: string) => tool === "brush" || tool === "eraser" || tool === "fill";
 
@@ -104,7 +97,6 @@ export function PatternEditor({
   const lastCellRef = useRef<{ x: number; y: number } | null>(null);
   const panRef = useRef<{ x: number; y: number; view: View } | null>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
-  const gestureRef = useRef<{ prevDist: number; prevMid: { x: number; y: number } } | null>(null);
   const suppressPaintRef = useRef(false);
   const rafRef = useRef<number | null>(null);
 
@@ -112,10 +104,6 @@ export function PatternEditor({
   const fitScale = useMemo(
     () => (stage ? Math.min(stage.w / gridWidth, stage.h / gridHeight) : 1),
     [stage, gridWidth, gridHeight]
-  );
-  const minScale = useMemo(
-    () => (stage ? fitScale * 0.5 : 0.5),
-    [stage, fitScale]
   );
 
   // stage 与网格都就绪且用户尚未缩放时，渲染期对齐视图（首帧不闪）
@@ -439,13 +427,9 @@ export function PatternEditor({
     (factor: number, anchor: { x: number; y: number }) => {
       if (!stage) return;
       setHasUserZoomed(true);
-      setView((v) => {
-        const target = clamp(v.scale * factor, minScale, MAX_ZOOM);
-        if (target === v.scale) return v;
-        return zoomAt(anchor, v, target);
-      });
+      setView((v) => zoomPatternAt(v, anchor, factor, fitScale));
     },
-    [stage, minScale]
+    [stage, fitScale]
   );
 
   const zoomBy = useCallback(
@@ -500,11 +484,6 @@ export function PatternEditor({
         scheduleDraw();
       }
       panRef.current = null;
-      const [a, b] = Array.from(pointersRef.current.values());
-      gestureRef.current = {
-        prevDist: Math.hypot(a.x - b.x, a.y - b.y),
-        prevMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-      };
       return;
     }
     if (pointersRef.current.size > 2) return;
@@ -554,30 +533,18 @@ export function PatternEditor({
       );
       return;
     }
-    if (!pointersRef.current.has(e.pointerId)) return;
-    pointersRef.current.set(e.pointerId, p);
+    const pointers = pointersRef.current;
+    const previous = pointers.get(e.pointerId);
+    if (!previous) return;
+    pointers.set(e.pointerId, p);
 
-    // 双指手势：锚点缩放 + 中点平移，绝不涂色
-    if (gestureRef.current && pointersRef.current.size >= 2) {
-      const [a, b] = Array.from(pointersRef.current.values());
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const g = gestureRef.current;
+    // 在事件内取出坐标快照，避免 React 批量更新时读到后续事件的距离。
+    if (pointers.size > 2) return;
+    if (pointers.size === 2) {
+      const [a, b] = pointers.values();
+      const other = a === p ? b : a;
       setHasUserZoomed(true);
-      setView((v) => {
-        let next = v;
-        if (g.prevDist > 0 && dist > 0) {
-          const target = clamp((v.scale * dist) / g.prevDist, minScale, MAX_ZOOM);
-          if (target !== v.scale) next = zoomAt(mid, v, target);
-        }
-        return {
-          scale: next.scale,
-          offsetX: next.offsetX + (mid.x - g.prevMid.x),
-          offsetY: next.offsetY + (mid.y - g.prevMid.y),
-        };
-      });
-      g.prevDist = dist;
-      g.prevMid = mid;
+      setView((v) => pinchPattern(v, previous, p, other, fitScale));
       return;
     }
 
@@ -612,18 +579,16 @@ export function PatternEditor({
   };
 
   const handlePointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    pointersRef.current.delete(e.pointerId);
+    if (!pointersRef.current.delete(e.pointerId)) return;
     if (pointersRef.current.size === 0) {
       // 笔画提交 + 全部抬起后恢复可涂
       commitStroke();
       panRef.current = null;
-      gestureRef.current = null;
       suppressPaintRef.current = false;
       return;
     }
     // 双指松开一根 → 余指只平移，全部抬起前禁止涂色（防捏合后误点）
-    if (pointersRef.current.size === 1 && gestureRef.current) {
-      gestureRef.current = null;
+    if (pointersRef.current.size === 1) {
       suppressPaintRef.current = true;
       if (strokeSnapshotRef.current) {
         workingRef.current = strokeSnapshotRef.current;
@@ -788,51 +753,15 @@ export function PatternEditor({
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => zoomBy(1 / ZOOM_STEP)}
-          aria-label={t("zoomOut")}
-          title={t("zoomOut")}
-          className={`${CIRCLE_BTN} text-lg`}
-        >
-          −
-        </button>
-        <span className="w-14 text-center text-sm tabular-nums text-text-secondary">{percent}%</span>
-        <button
-          type="button"
-          onClick={() => zoomBy(ZOOM_STEP)}
-          aria-label={t("zoomIn")}
-          title={t("zoomIn")}
-          className={`${CIRCLE_BTN} text-lg`}
-        >
-          +
-        </button>
-        <Button variant="ghost" size="md" className="h-11" onClick={handleFit}>
-          {t("fit")}
-        </Button>
-        <button
-          type="button"
-          onClick={() => setShowLabels((v) => !v)}
-          aria-label={showLabels ? t("hideLabels") : t("showLabels")}
-          title={showLabels ? t("hideLabels") : t("showLabels")}
-          aria-pressed={showLabels}
-          className={showLabels ? CIRCLE_BTN_ACTIVE : CIRCLE_BTN}
-        >
-          {showLabels ? <EyeIcon className="h-5 w-5" /> : <EyeOffIcon className="h-5 w-5" />}
-        </button>
-        {onToggleFullscreen && (
-          <button
-            type="button"
-            onClick={onToggleFullscreen}
-            aria-label={fullscreen ? t("fullscreenExit") : t("fullscreen")}
-            title={fullscreen ? t("fullscreenExit") : t("fullscreen")}
-            className={CIRCLE_BTN}
-          >
-            {fullscreen ? <CollapseIcon className="h-5 w-5" /> : <ExpandIcon className="h-5 w-5" />}
-          </button>
-        )}
-      </div>
+      <PatternViewControls
+        percent={percent}
+        zoomBy={zoomBy}
+        handleFit={handleFit}
+        showLabels={showLabels}
+        onToggleLabels={() => setShowLabels((v) => !v)}
+        fullscreen={fullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+      />
 
       {hasUnderlay && (
         <UnderlayControls
