@@ -1,0 +1,23 @@
+[Unit]
+Description=Pindou private pattern MCP
+After=network-online.target
+
+[Service]
+User=pindou-mcp
+Group=pindou-mcp
+WorkingDirectory=/opt/pindou-mcp
+ExecStart=/opt/pindou-mcp/node /opt/pindou-mcp/server.cjs
+EnvironmentFile=/etc/pindou-mcp.env
+StateDirectory=pindou-mcp
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=5
+MemoryMax=320M
+
+[Install]
+WantedBy=multi-user.target

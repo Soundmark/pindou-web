@@ -40,6 +40,19 @@ export async function uploadToOss(file: File | Blob, prefix: string): Promise<Up
     body: { prefix, ext },
   });
 
+  const form = buildOssForm(policy, file);
+  let res: Response;
+  try {
+    res = await fetch(policy.host, { method: "POST", body: form });
+  } catch {
+    throw new Error("upload_failed");
+  }
+  if (!res.ok) throw new Error("upload_failed");
+
+  return { key: policy.key, url: policy.url };
+}
+
+export function buildOssForm(policy: UploadPolicy, file: Blob) {
   const form = new FormData();
   form.append("key", policy.key);
   form.append("policy", policy.policy);
@@ -50,16 +63,7 @@ export async function uploadToOss(file: File | Blob, prefix: string): Promise<Up
   if (file.type) form.append("Content-Type", file.type);
   // file 必须最后 append
   form.append("file", file);
-
-  let res: Response;
-  try {
-    res = await fetch(policy.host, { method: "POST", body: form });
-  } catch {
-    throw new Error("upload_failed");
-  }
-  if (!res.ok) throw new Error("upload_failed");
-
-  return { key: policy.key, url: policy.url };
+  return form;
 }
 
 function guessExt(file: File | Blob): string {

@@ -4,7 +4,11 @@ Next.js 16（App Router）+ React 19 + Tailwind CSS v4 + React Query。
 把照片转换成拼豆（Perler / Hama / Artkal）图案，支持底图涂色与空白画布。
 
 **后端不在本仓库**：所有数据与登录都走 `D:\github\pindou\server`
-（Express + MySQL 8 + 阿里云 OSS）。本仓库只剩前端页面与算法。
+（Express + MySQL 8 + 阿里云 OSS）。本仓库提供前端页面、图纸算法和可选的 MCP 服务。
+
+## AI 精修图纸
+
+[云端 MCP 服务](mcp/README.md) 允许 AI 助手直接读取指定账号的「我的图案」，逐格修改、局部换色或去杂色，对比预览后另存为新草稿。无需打开网页，原图保持不变。生产使用独立服务，Next.js 内置接口默认关闭。
 
 ## 本地开发
 
