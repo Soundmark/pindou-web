@@ -19,6 +19,11 @@ import { fitLattice, gradientProfiles } from "./lattice";
 import { anchorRefineCuts } from "./anchorLattice";
 import { bestPhase, twoStagePack } from "./twoStage";
 
+// 允许整数格数取整产生的轻微误差，避免把窄内容框横向撑满目标网格。
+export function squarePitch(dx: number, dy: number): boolean {
+  return Math.min(dx, dy) > 0 && Math.max(dx, dy) <= 1.03 * Math.min(dx, dy);
+}
+
 // ---- 上线开关（方案 §三.4：提示词与提取逻辑分开开关）----
 // 先上线验证通过的无损快速路径；近似路径离线回放通过后再打开。
 export const KNOWN_GRID_EXACT_ENABLED = true;
@@ -66,6 +71,8 @@ export interface DetectedCandidate {
 }
 
 export interface KnownGridOptions {
+  /** AI 拼豆输出要求格子等宽等高，普通网格回放仍可处理矩形像素。 */
+  squareCells?: boolean;
   /** 是否允许近似路径（默认 true；调用方可按开关传 false） */
   approximate?: boolean;
   /** 检测缩略图给出的候选：仅用于「检测尺寸 vs 目标尺寸」提示与 bbox 候选 */
@@ -623,7 +630,7 @@ export function extractLatticeGrid(
   h: number,
   cols: number,
   rows: number,
-  opts?: { bbox?: BBox | null; kColors?: number; texture?: number; skipReliability?: boolean }
+  opts?: { bbox?: BBox | null; squareCells?: boolean; kColors?: number; texture?: number; skipReliability?: boolean }
 ): KnownGridResult {
   const detectedBox = opts?.bbox || null;
   const autoBox = contentBBox(data, w, h);
@@ -653,7 +660,7 @@ export function extractLatticeGrid(
   let localCutsX: number[];
   let localCutsY: number[];
   let note: string;
-  if (fit) {
+  if (fit && (!opts?.squareCells || squarePitch(fit.stepX, fit.stepY))) {
     localCutsX = fit.cutsX;
     localCutsY = fit.cutsY;
     if (fit.supportX >= 1.3 && fit.supportY >= 1.3) {
@@ -768,7 +775,7 @@ export function analyzeKnownGrid(
   }
 
   const exact = tryExactGrid(data, w, h, cols, rows);
-  if (exact) {
+  if (exact && (!opts?.squareCells || squarePitch(w / cols, h / rows))) {
     const chosen = exact;
     if (!opts?.includeBaseline) {
       return { ...base, exact, chosen, candidates: [exact] };
@@ -777,7 +784,7 @@ export function analyzeKnownGrid(
     const candidates: KnownGridResult[] = [exact];
     candidates.push(extractTwoStageBaseline(data, w, h, cols, rows));
     candidates.push(extractOffsetGrid(data, w, h, cols, rows));
-    candidates.push(extractLatticeGrid(data, w, h, cols, rows, { bbox: detected?.bbox, kColors: opts?.kColors }));
+    candidates.push(extractLatticeGrid(data, w, h, cols, rows, { bbox: detected?.bbox, squareCells: opts?.squareCells, kColors: opts?.kColors }));
     return { ...base, exact, chosen, candidates };
   }
 
@@ -792,10 +799,11 @@ export function analyzeKnownGrid(
   }
   candidates.push(extractOffsetGrid(data, w, h, cols, rows, { texture }));
   candidates.push(
-    extractLatticeGrid(data, w, h, cols, rows, { bbox: detected?.bbox, kColors: opts?.kColors, texture })
+    extractLatticeGrid(data, w, h, cols, rows, { bbox: detected?.bbox, squareCells: opts?.squareCells, kColors: opts?.kColors, texture })
   );
 
-  const reliable = candidates.filter((c) => c.reliable);
+  const reliable = candidates.filter((c) => c.reliable && (!opts?.squareCells ||
+    squarePitch(c.region.width / cols, c.region.height / rows)));
   if (reliable.length === 0) {
     return {
       ...base,

@@ -3,7 +3,7 @@
  *
  * 编排参考仓库的 pixelFixer 检测/已知格数提取链路：
  *   1. 服务端给出提示词网格且非自定义描述：先试无损精确格（tryExactGrid），
- *      再走 analyzeKnownGrid 的近似对齐（offset / lattice）；
+ *      内容框比例不匹配时按整图等比采样，否则走 analyzeKnownGrid 的近似对齐（offset / lattice）；
  *   2. 自定义描述或已知格数无可靠结果：客户端全图检测 runGridDetection，
  *      高置信时按检测格数与真实格线 twoStagePackGrid 提取；否则按目标格数兜底；
  *   3. 提取的 RGBA 网格经 CIEDE2000 映射为珠色，再做 AI 图专用的
@@ -12,11 +12,11 @@
  */
 import { BEAD_PALETTE, loadLut } from "@/utils/beadColors";
 import { mergeLowFreqBeadColors, flattenSmoothBackground } from "@/utils/colorQuantization";
-import { runGridDetection, twoStagePackGrid } from "@/utils/gridDetection";
+import { fitAiCanvas, hasSquareGrid, packAiCanvas, runGridDetection, twoStagePackGrid } from "@/utils/gridDetection";
 import { extractCellColorsFromPacked } from "@/utils/patternExtractor";
 import { denoisePatternCells } from "@/utils/spatialDenoise";
 import { AI_GRID_MIN, AI_SIZE_BUDGET, type AiPatternSize } from "@/utils/aiConfig";
-import { analyzeKnownGrid, tryExactGrid } from "@/utils/pixelFixer/knownGrid";
+import { analyzeKnownGrid, squarePitch, tryExactGrid } from "@/utils/pixelFixer/knownGrid";
 import { createEmptyGrid } from "@/utils/pixelGrid";
 import type { PatternCell } from "@/types/bead";
 
@@ -165,21 +165,23 @@ export async function convertAiResultToPixels(
     progress("aligning_known_grid");
     try {
       const native = await loadScaledImageData(imageUrl, 4096);
-      const exact = tryExactGrid(native.data, native.w, native.h, promptCols, promptRows);
+      const exact = squarePitch(native.w / promptCols, native.h / promptRows)
+        ? tryExactGrid(native.data, native.w, native.h, promptCols, promptRows) : null;
       if (exact) {
         packed = exact.rgba;
         cols = promptCols;
         rows = promptRows;
         method = "exact";
       } else {
-        const analysis = analyzeKnownGrid(native.data, native.w, native.h, promptCols, promptRows, {
-          approximate: true,
-        });
-        if (analysis.chosen) {
-          packed = analysis.chosen.rgba;
+        const fit = fitAiCanvas(native.data, native.w, native.h, promptCols, promptRows);
+        const chosen = fit ?? analyzeKnownGrid(native.data, native.w, native.h, promptCols, promptRows, {
+          approximate: true, squareCells: true,
+        }).chosen;
+        if (chosen) {
+          packed = chosen.rgba;
           cols = promptCols;
           rows = promptRows;
-          method = "known";
+          method = fit ? "target" : "known";
         }
       }
     } catch {
@@ -198,7 +200,8 @@ export async function convertAiResultToPixels(
         det.cols >= 8 &&
         det.rows >= 8 &&
         det.cols <= 200 &&
-        det.rows <= 200;
+        det.rows <= 200 &&
+        hasSquareGrid(det, scaled.w / scaled.scale, scaled.h / scaled.scale);
       if (ok) {
         const region = det.bbox
           ? {
@@ -230,7 +233,7 @@ export async function convertAiResultToPixels(
     const targetCols = hasPromptTarget ? promptCols : Math.max(2, Math.floor(opts.targetCols));
     const targetRows = hasPromptTarget ? promptRows : Math.max(2, Math.floor(opts.targetRows));
     const native = await loadScaledImageData(imageUrl, 2048);
-    packed = twoStagePackGrid(native.data, native.w, native.h, targetCols, targetRows);
+    packed = packAiCanvas(native.data, native.w, native.h, targetCols, targetRows).rgba;
     cols = targetCols;
     rows = targetRows;
     method = "target";

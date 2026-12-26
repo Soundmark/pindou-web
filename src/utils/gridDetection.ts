@@ -20,9 +20,11 @@ import {
   twoStagePack,
   type BBox,
 } from "./pixelFixer";
+import { squarePitch } from "./pixelFixer/knownGrid";
 
 // 已知目标格数的提取路径（docs/pixel-scene-craft-plan.md §二）统一从这里接入
 export {
+  squarePitch,
   KNOWN_GRID_EXACT_ENABLED,
   KNOWN_GRID_APPROX_ENABLED,
   tryExactGrid,
@@ -53,6 +55,44 @@ export interface DetectGridResult {
   /** 每格像素尺寸（全图坐标） */
   stepX: number;
   stepY: number;
+}
+
+/** 格数来自内容区，必须同时核对内容框比例和实际拟合的格距。 */
+export function hasSquareGrid(det: DetectGridResult, width: number, height: number): boolean {
+  return squarePitch((det.bbox?.width ?? width) / det.cols, (det.bbox?.height ?? height) / det.rows)
+    && squarePitch(det.stepX, det.stepY);
+}
+
+/**
+ * AI 提示词格数对应整张画布。内容框过窄/过宽时保留原有留白，不能按两轴分别拉伸。
+ * 画布与目标比例也不同时，把短轴格线对称延伸到图外，无采样的格子由 twoStagePack 留空。
+ */
+export function fitAiCanvas(
+  data: Uint8ClampedArray, w: number, h: number, cols: number, rows: number,
+) {
+  const box = contentBBox(data, w, h);
+  if (squarePitch((box?.width ?? w) / cols, (box?.height ?? h) / rows)) return null;
+  return packAiCanvas(data, w, h, cols, rows);
+}
+
+export function packAiCanvas(
+  data: Uint8ClampedArray, w: number, h: number, cols: number, rows: number,
+) {
+  const pitch = Math.max(w / cols, h / rows);
+  const centered = (extent: number, count: number) =>
+    Array.from({ length: count + 1 }, (_, k) => extent / 2 + (k - count / 2) * pitch);
+  // 只有整幅图的双轴都支持目标格数时才吸附到实际格线，避免单轴吸附改变局部比例。
+  const fit = squarePitch(w / cols, h / rows) ? fitLattice(data, w, h, cols, rows) : null;
+  const aligned = fit && fit.supportX >= 1.3 && fit.supportY >= 1.3 && squarePitch(fit.stepX, fit.stepY) ? fit : null;
+  const cutsX = aligned?.cutsX ?? centered(w, cols);
+  const cutsY = aligned?.cutsY ?? centered(h, rows);
+  return {
+    region: { x: 0, y: 0, width: w, height: h },
+    cutsX, cutsY,
+    rgba: twoStagePackGrid(data, w, h, cols, rows, { cutsX, cutsY }),
+    method: "twostage" as const,
+    lossless: false,
+  };
 }
 
 export interface FitLatticeResult {
@@ -155,7 +195,7 @@ export function runGridDetection(
     fullResData: { data: cropped, w: cw, h: ch },
   });
 
-  const toImage = (cuts: number[]): number[] => cuts.map((v) => (box.x + v) / scale);
+  const toImage = (cuts: number[], origin: number): number[] => cuts.map((v) => (origin + v) / scale);
 
   // ≤64 小图默认"每像素 = 一格"（AI 按目标尺寸输出的 1px 格小图检测器无效，S_MIN≈2px）。
   // 但若检测器实际给出了清晰网格（如 48×48 图是 16×16 的 3px 格，返回 high），
@@ -166,8 +206,8 @@ export function runGridDetection(
       rows: ch,
       confidence: "high",
       bbox: bb ? { x: box.x / scale, y: box.y / scale, width: cw / scale, height: ch / scale } : null,
-      cutsX: toImage(uniformCuts(cw, cw)),
-      cutsY: toImage(uniformCuts(ch, ch)),
+      cutsX: toImage(uniformCuts(cw, cw), box.x),
+      cutsY: toImage(uniformCuts(ch, ch), box.y),
       stepX: 1 / scale,
       stepY: 1 / scale,
     };
@@ -206,8 +246,8 @@ export function runGridDetection(
     rows: cnt.rows,
     confidence: det.confidence,
     bbox: bb ? { x: box.x / scale, y: box.y / scale, width: cw / scale, height: ch / scale } : null,
-    cutsX: toImage(cutsX),
-    cutsY: toImage(cutsY),
+    cutsX: toImage(cutsX, box.x),
+    cutsY: toImage(cutsY, box.y),
     stepX: (fit ? fit.stepX : cw / cnt.cols) / scale,
     stepY: (fit ? fit.stepY : ch / cnt.rows) / scale,
   };
