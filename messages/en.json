@@ -353,6 +353,8 @@
     "styleHumanDesc": "Keeps expression and facial features",
     "styleChibi": "Human (chibi)",
     "styleChibiDesc": "Chibi style while staying recognizable",
+    "styleHeroChibi": "Chibi tokusatsu hero",
+    "styleHeroChibiDesc": "Turn figures, mecha and heroes into metallic sprites with their signature poses. Large works best.",
     "styleAnimal": "Animal",
     "styleAnimalDesc": "Keeps silhouette, ears and markings",
     "styleObject": "Object",

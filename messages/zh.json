@@ -353,6 +353,8 @@
     "styleHumanDesc": "保留神态、五官与表情",
     "styleChibi": "人物 Q 版",
     "styleChibiDesc": "Q 版化但保留可辨识特征",
+    "styleHeroChibi": "Q版特摄英雄",
+    "styleHeroChibiDesc": "手办、机甲和变身英雄，保留招牌动作和金属光感，建议选大号",
     "styleAnimal": "动物",
     "styleAnimalDesc": "保留轮廓、耳朵与花纹",
     "styleObject": "物品",

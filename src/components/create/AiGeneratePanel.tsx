@@ -71,6 +71,9 @@ export function AiGeneratePanel({
     if (locale !== "en") return item;
     const builtin = builtins.find((opt) => opt.value === item.value);
     if (builtin) return builtin;
+    if (item.value === "hero_chibi" && item.label === "Q版特摄英雄") {
+      return { ...item, label: t("styleHeroChibi"), description: t("styleHeroChibiDesc") };
+    }
     if (item.value === "cute_pet" && item.label === "萌系宠物") {
       return { ...item, label: t("styleCutePet"), description: t("styleCutePetDesc") };
     }
