@@ -361,3 +361,41 @@ export function flattenSmoothBackground(
     mergedColorCount: mergeMap.size,
   };
 }
+
+/**
+ * 受限色板的图标采用实际出现的 MARD 色号。每轮补入与已选色差异较大的颜色，
+ * 频次只取四次方根，让仅有一两格的鼻尖、舌头等点缀也有机会保留。
+ */
+export function limitAiPalette(cells: PatternCell[], limit: number): PatternCell[] {
+  const colors = new Map<string, { color: BeadColor; count: number; distance: number; nearest: BeadColor }>();
+  for (const { color } of cells) {
+    if (color.id === "__ERASED__") continue;
+    const entry = colors.get(color.id);
+    if (entry) entry.count++;
+    else colors.set(color.id, { color, count: 1, distance: Infinity, nearest: color });
+  }
+  if (colors.size <= limit || limit < 1) return cells;
+  const entries = [...colors.values()].sort((a, b) => b.count - a.count);
+  let selected = colors.get("H02") ?? entries[0];
+  for (let i = 0; i < limit; i++) {
+    let next = selected, best = 0;
+    for (const entry of entries) {
+      const distance = getColorDistance(entry.color, selected.color);
+      if (distance < entry.distance) {
+        entry.nearest = selected.color;
+        entry.distance = distance;
+      }
+      const score = entry.distance * entry.count ** 0.25;
+      if (score > best) {
+        best = score;
+        next = entry;
+      }
+    }
+    if (!best) break;
+    selected = next;
+  }
+  return cells.map(cell => {
+    const color = colors.get(cell.color.id)?.nearest;
+    return color && color.id !== cell.color.id ? { ...cell, color } : cell;
+  });
+}

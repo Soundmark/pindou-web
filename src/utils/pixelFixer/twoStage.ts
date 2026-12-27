@@ -15,6 +15,11 @@
 
 import { kmeansQuantize } from "./kmeans";
 
+/** 小图标的格线评分与结构投票需使用同一深色判定。 */
+export function isInk(rgba: Uint8ClampedArray, i: number): boolean {
+  return rgba[i + 3] >= 128 && rgba[i] + 2 * rgba[i + 1] + rgba[i + 2] < 4 * 92;
+}
+
 /**
  * 结构用颜色数：按图复杂度自适应。
  * 4-bit 色桶计数，占不透明像素比例 >= share 的桶数，clamp 到 [lo, hi]。
@@ -199,7 +204,7 @@ export function twoStagePack(
   kColors = 0,
   phaseX = 0,
   phaseY = 0,
-  opts?: { cutsX?: number[]; cutsY?: number[] },
+  opts?: { cutsX?: number[]; cutsY?: number[]; outline?: boolean },
 ): Uint8ClampedArray {
   const n = w * h;
   const K = kColors > 0 ? kColors : adaptiveK(rgba, w, h);
@@ -237,7 +242,13 @@ export function twoStagePack(
       let fx = (x + 0.5 - ax.start[ix]) / ax.span[ix];
       if (ax.clamp) fx = Math.max(0, Math.min(1, fx));
       const wx = 1 - 2 * Math.abs(fx - 0.5);
-      wgt[i] = wy * wx + 1e-4;
+      // 小图标中的一格细线未必穿过格心。放缓边缘衰减并略微提高深色票重。
+      if (opts?.outline) {
+        const j = i * 4;
+        wgt[i] = rgba[j + 3] < 128 ? 0 : (0.68 + 0.32 * wy) * (0.68 + 0.32 * wx) * (isInk(rgba, j) ? 1.6 : 1);
+      } else {
+        wgt[i] = wy * wx + 1e-4;
+      }
     }
   }
 

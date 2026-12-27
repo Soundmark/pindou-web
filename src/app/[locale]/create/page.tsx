@@ -274,6 +274,7 @@ export default function CreatePage() {
       objectUrl = URL.createObjectURL(resultBlob);
 
       const converted = await convertAiResultToPixels(objectUrl, {
+        styleType: opts.style,
         promptCols: result.promptWidth,
         promptRows: result.promptHeight,
         customPrompt: opts.customPrompt,

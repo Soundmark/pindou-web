@@ -3,7 +3,7 @@
  *
  * 与 pindou 既有的 quantizeColors（对去重后颜色表聚类）不同：
  * 这里是对"每个像素"做聚类，产出逐像素标签，供 two_stage_pack 的
- * Stage-1 结构投票使用。k-means++ 初始化 + Lloyd 迭代（12 轮，EPS 0.5）。
+ * Stage-1 结构投票使用。k-means++ 初始化 + Lloyd 迭代（最多 12 轮）。
  */
 
 /** 确定性伪随机数（mulberry32），种子固定保证可复现 */
@@ -81,7 +81,7 @@ function oklabOf(lut: Float32Array, r: number, g: number, b: number, out: Float3
  * @param k 目标聚类数
  * @param sampleMax 参与聚类的最多采样点数（越大越准，越慢）
  * @param seed 随机种子（决定采样与初始化，固定可复现）
- * @param space 聚类色彩空间：默认 "rgb"（与旧版逐字节一致）；"oklab" 为感知空间，
+ * @param space 聚类色彩空间：默认 "rgb"；"oklab" 为感知空间，
  *        距离² = ΔL² + (2Δa)² + (2Δb)²（chroma ×2，防止大明度差淹没小色相差，
  *        借鉴 pixel-pusher PALETTE_CHROMA_WEIGHT）。twoStagePack 结构投票用 oklab。
  */
@@ -104,13 +104,12 @@ export function kmeansQuantize(
   if (sampleCount === n) {
     for (let i = 0; i < n; i++) sampleIdx[i] = i;
   } else {
-    // 部分 Fisher-Yates 采样：只洗前 sampleCount 个位置
-    for (let i = 0; i < n; i++) sampleIdx[i] = i;
+    // 把全图分成互不相交的区间，每段随机取一个像素。仅需 sampleCount 个下标，
+    // 不用按原图大小分配洗牌表，也不会把越界读到的 undefined 写成像素 0。
     for (let i = 0; i < sampleCount; i++) {
-      const j = i + Math.floor(rng() * (n - i));
-      const t = sampleIdx[i];
-      sampleIdx[i] = sampleIdx[j];
-      sampleIdx[j] = t;
+      const start = Math.floor(i * n / sampleCount);
+      const end = Math.floor((i + 1) * n / sampleCount);
+      sampleIdx[i] = start + Math.floor(rng() * (end - start));
     }
   }
 
@@ -203,7 +202,8 @@ export function kmeansQuantize(
     centers[c * 3 + 2] = sampleRgb[pick * 3 + 2];
   }
 
-  // 4. Lloyd 迭代（12 轮，EPS 0.5）
+  // RGB 用 0..255，Oklab 的亮度用 0..1，收敛阈值随量纲缩放。
+  const epsilon = weighted ? 0.5 / 255 : 0.5;
   const sums = new Float64Array(kk * 3);
   const counts = new Float64Array(kk);
   const maxIter = 12;
@@ -244,9 +244,9 @@ export function kmeansQuantize(
       const ng = sums[c * 3 + 1] / counts[c];
       const nb = sums[c * 3 + 2] / counts[c];
       if (
-        Math.abs(nc - centers[c * 3]) > 0.5 ||
-        Math.abs(ng - centers[c * 3 + 1]) > 0.5 ||
-        Math.abs(nb - centers[c * 3 + 2]) > 0.5
+        Math.abs(nc - centers[c * 3]) > epsilon ||
+        Math.abs(ng - centers[c * 3 + 1]) > epsilon ||
+        Math.abs(nb - centers[c * 3 + 2]) > epsilon
       ) {
         changed = true;
         centers[c * 3] = nc;
