@@ -25,6 +25,16 @@ const STYLE_ICONS = new Map([
   ["sparkle", Sparkles],
 ]);
 
+// 服务端可以随时替换或改名。仅翻译已知的 ID 和名称组合。
+const STYLE_TRANSLATIONS = [
+  ["hero_chibi", "Q版特摄英雄", "styleHeroChibi"],
+  ["cute_pet", "萌系宠物", "styleCutePet"],
+  ["mini_pet_patch", "迷你宠物绣章", "styleMiniPetPatch"],
+  ["teacup_pet", "杯杯萌宠", "styleTeacupPet"],
+  ["block_critter", "方块小生物", "styleBlockCritter"],
+  ["couple_pets", "情侣与宠物", "styleCouplePets"],
+] as const;
+
 interface AiGeneratePanelProps {
   generating: boolean;
   stageText: string;
@@ -71,16 +81,10 @@ export function AiGeneratePanel({
     if (locale !== "en") return item;
     const builtin = builtins.find((opt) => opt.value === item.value);
     if (builtin) return builtin;
-    if (item.value === "hero_chibi" && item.label === "Q版特摄英雄") {
-      return { ...item, label: t("styleHeroChibi"), description: t("styleHeroChibiDesc") };
-    }
-    if (item.value === "cute_pet" && item.label === "萌系宠物") {
-      return { ...item, label: t("styleCutePet"), description: t("styleCutePetDesc") };
-    }
-    if (item.value === "couple_pets" && item.label === "情侣与宠物") {
-      return { ...item, label: t("styleCouplePets"), description: t("styleCouplePetsDesc") };
-    }
-    return item;
+    const key = STYLE_TRANSLATIONS.find(
+      ([value, label]) => value === item.value && label === item.label
+    )?.[2];
+    return key ? { ...item, label: t(key), description: t(`${key}Desc`) } : item;
   }) ?? builtins;
 
   const searchable = styles.length > 8;
