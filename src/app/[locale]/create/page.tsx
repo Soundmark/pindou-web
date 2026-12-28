@@ -15,7 +15,7 @@ import { PublishForm, type PublishPayload } from "@/components/upload/PublishFor
 import { SaveDraftDialog } from "@/components/upload/SaveDraftDialog";
 import { Button } from "@/components/ui/Button";
 import { useCreateDiagram, useDiagram, useMyDiagram, useSaveMyDiagram } from "@/services/diagramService";
-import { aiStylize, aiErrorCode, type AiPatternSize, type AiStyleType } from "@/services/aiService";
+import { aiStylize, aiErrorCode, type AiModel, type AiPatternSize, type AiStyleType } from "@/services/aiService";
 import {
   buildPatternZip,
   cellsToPixels,
@@ -238,6 +238,7 @@ export default function CreatePage() {
     style: AiStyleType;
     size: AiPatternSize;
     customPrompt: string;
+    model: AiModel;
   }) => {
     if (aiGenerating || status !== "authenticated") return;
     if (typeof user?.remaining === "number" && user.remaining <= 0) {
@@ -261,6 +262,7 @@ export default function CreatePage() {
           gridWidth: target.cols,
           gridHeight: target.rows,
           customPrompt: opts.customPrompt,
+          model: opts.model,
         },
         {
           onStatus: (stage) => setAiStageKey(stage),

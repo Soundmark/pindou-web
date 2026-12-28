@@ -3,14 +3,26 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchAiStyles } from "@/services/aiService";
-import { Box, Check, Mountain, PawPrint, Smile, Sparkles, UserRound } from "lucide-react";
+import {
+  Box,
+  Check,
+  ChevronDown,
+  Mountain,
+  PawPrint,
+  Smile,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { WandIcon } from "@/components/editor/icons";
 import {
+  AI_DEFAULT_MODEL,
+  AI_MODEL_OPTIONS,
   SIZE_OPTIONS,
   STYLE_OPTIONS,
+  type AiModel,
   type AiPatternSize,
   type AiStyleOption,
   type AiStyleType,
@@ -43,7 +55,12 @@ interface AiGeneratePanelProps {
   authenticated: boolean;
   onBack: () => void;
   onSignIn: () => void;
-  onGenerate: (opts: { style: AiStyleType; size: AiPatternSize; customPrompt: string }) => void;
+  onGenerate: (opts: {
+    style: AiStyleType;
+    size: AiPatternSize;
+    customPrompt: string;
+    model: AiModel;
+  }) => void;
 }
 
 export function AiGeneratePanel({
@@ -63,6 +80,7 @@ export function AiGeneratePanel({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [keyword, setKeyword] = useState("");
   const [size, setSize] = useState<AiPatternSize>("small");
+  const [model, setModel] = useState<AiModel>(AI_DEFAULT_MODEL);
   const [prompt, setPrompt] = useState("");
 
   const { data, isError, isFetching, refetch } = useQuery<AiStyleOption[]>({
@@ -93,6 +111,7 @@ export function AiGeneratePanel({
     ? styles.filter((item) => (item.label + item.description).toLowerCase().includes(search))
     : styles;
   const selected = styles.find((item) => item.value === selectedId) ?? styles[0];
+  const selectedModel = AI_MODEL_OPTIONS.find((opt) => opt.value === model) ?? AI_MODEL_OPTIONS[0];
   const isPromptMode = mode === "prompt";
   const visibleSelection = filtered.includes(selected);
   const quotaBlocked = typeof remaining === "number" && remaining <= 0;
@@ -234,6 +253,41 @@ export function AiGeneratePanel({
           </fieldset>
         )}
 
+        {/* Model */}
+        <div>
+          <div className="mb-2 flex items-center gap-2">
+            <label htmlFor="ai-model" className="text-sm font-semibold text-text-primary">
+              {t("modelLabel")}
+            </label>
+            {selectedModel.isDefault && (
+              <span className="rounded-full border-2 border-clay-border bg-surface px-2 py-0.5 text-xs font-semibold text-text-secondary">
+                {t("modelDefaultBadge")}
+              </span>
+            )}
+          </div>
+          <div className="relative">
+            <select
+              id="ai-model"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              disabled={generating}
+              className="min-h-11 w-full appearance-none rounded-2xl border-[3px] border-clay-border bg-surface px-4 pr-11 text-sm font-semibold text-text-primary shadow-inset outline-none transition-colors focus:border-primary disabled:opacity-60"
+            >
+              {AI_MODEL_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.labelKey)}
+                  {opt.isDefault ? ` · ${t("modelDefaultBadge")}` : ""}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-text-secondary"
+            />
+          </div>
+          <p className="mt-2 text-xs text-text-secondary">{t(selectedModel.descKey)}</p>
+        </div>
+
         {/* Sizes */}
         <div>
           <p className="mb-2 text-sm font-semibold text-text-primary">{t("sizeLabel")}</p>
@@ -293,6 +347,7 @@ export function AiGeneratePanel({
             style: isPromptMode ? "base" : selected.value,
             size,
             customPrompt: isPromptMode ? prompt.trim() : "",
+            model: selectedModel.value,
           })}
           disabled={!canGenerate}
         >
